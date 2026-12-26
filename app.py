@@ -1,7 +1,9 @@
 import logging
 import os
 import sqlite3
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
+
+from collections.abc import Iterator
 
 from fastapi import FastAPI, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,10 +14,15 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("inventory_api")
 
 
-def get_connection() -> sqlite3.Connection:
+@contextmanager
+def get_connection() -> Iterator[sqlite3.Connection]:
+    """Open a database connection and always close it after use."""
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        yield connection
+    finally:
+        connection.close()
 
 
 def create_table() -> None:
