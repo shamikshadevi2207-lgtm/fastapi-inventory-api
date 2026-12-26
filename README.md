@@ -1,116 +1,104 @@
-# FastAPI Inventory Management REST API
+# Database-Backed Inventory Management API
 
-**Internship task:** T2 – Develop a FastAPI REST service with request validation and documentation  
-**Main output:** Production-style API
+**Internship task:** T3 – Integrate PostgreSQL/SQLite with the API and implement database operations  
+**Main output:** Database-backed service
 
-## Project overview
-
-A REST API for creating, viewing, searching, updating, and deleting inventory products. FastAPI generates interactive Swagger documentation automatically, and Pydantic validates incoming request data.
+## Overview
+A Python REST API built with FastAPI and SQLite. Product records are stored in a local database file named inventory.db and remain available after the API server restarts.
 
 ## Features
-
-- REST CRUD endpoints for products
-- Automatic request validation with Pydantic
-- Useful HTTP status codes and error messages
-- Interactive Swagger UI and ReDoc documentation
-- Health-check endpoint
-- Basic application logging
-- Response models and documented API metadata
-- Automated tests with pytest
-- GitHub Actions workflow to run tests on pushes and pull requests
+- SQLite database integration using Python's built-in sqlite3 module
+- Automatic creation of the products table
+- Create, read, update and delete (CRUD) operations
+- Parameterized SQL queries
+- Pydantic request validation
+- Swagger UI and ReDoc documentation
+- Database connectivity health check
+- Logging and automated tests
+- Configurable database path using the DATABASE_PATH environment variable
 
 ## Project files
-
-- `app.py` – FastAPI application and API endpoints
-- `test_app.py` – Automated API tests
-- `requirements.txt` – Python dependencies
-- `.gitignore` – Files excluded from Git
-- `.github/workflows/tests.yml` – Automated test workflow
-- `README.md` – Project instructions
+- app.py – FastAPI application, SQLite connection and CRUD endpoints
+- test_app.py – Automated API and database tests
+- requirements.txt – Python dependencies
+- .gitignore – Excludes local database and generated files
+- .github/workflows/tests.yml – Runs tests on GitHub Actions
+- README.md – Project documentation
 
 ## Run in GitHub Codespaces
+Run these commands in the terminal:
 
-Open the repository in Codespaces, then run:
+    pip install -r requirements.txt
+    uvicorn app:app --reload --host 0.0.0.0 --port 8000
 
-```bash
-pip install -r requirements.txt
-uvicorn app:app --reload --host 0.0.0.0 --port 8000
-```
+Open port 8000 in the Codespaces Ports tab, then select Open in Browser.
 
-Open port **8000** in the Codespaces **Ports** tab. Select **Open in Browser**.
+- API home: /
+- Swagger UI: /docs
+- ReDoc: /redoc
+- Health check: /health
 
-- API home: `/`
-- Swagger UI: `/docs`
-- ReDoc: `/redoc`
-- Health check: `/health`
+The application automatically creates inventory.db and its products table on startup. SQLite is included with Python; no separate database server is required.
 
 ## API endpoints
 
 | Method | Endpoint | Purpose | Success |
 |---|---|---|---|
-| GET | `/` | Welcome message | 200 |
-| GET | `/health` | Health check | 200 |
-| POST | `/products` | Create a product | 201 |
-| GET | `/products` | List all products | 200 |
-| GET | `/products/{product_id}` | Get one product | 200 |
-| PUT | `/products/{product_id}` | Replace product details | 200 |
-| DELETE | `/products/{product_id}` | Delete a product | 200 |
+| GET | / | Welcome message | 200 |
+| GET | /health | Check API and database | 200 |
+| POST | /products | Add a product | 201 |
+| GET | /products | View all products | 200 |
+| GET | /products/{product_id} | Search by ID | 200 |
+| PUT | /products/{product_id} | Update product details | 200 |
+| DELETE | /products/{product_id} | Delete a product | 200 |
 
-## Try it in Swagger UI
+## Test with Swagger UI
+1. Start the server and open /docs.
+2. Expand POST /products, select Try it out, and enter this JSON:
 
-1. Start the server and open `/docs`.
-2. Expand **POST /products**, click **Try it out**, and use this request body:
+    {
+      "name": "Arduino Uno",
+      "price": 450,
+      "quantity": 10
+    }
 
-```json
-{
-  "name": "Arduino Uno",
-  "price": 450,
-  "quantity": 10
-}
-```
+3. Select Execute. The response contains the database-generated product ID.
+4. Use GET /products to view saved products.
+5. Use the returned ID to test GET, PUT and DELETE.
 
-3. Click **Execute**. The response includes the generated product ID.
-4. Expand **GET /products**, click **Try it out**, then **Execute** to view products.
-5. Use the returned ID with GET, PUT, and DELETE product endpoints.
+Example PUT request:
 
-For PUT, provide all three fields:
-
-```json
-{
-  "name": "Arduino Uno R3",
-  "price": 500,
-  "quantity": 15
-}
-```
+    {
+      "name": "Arduino Uno R3",
+      "price": 500,
+      "quantity": 15
+    }
 
 ## Validation rules
-
 - Product name: 2–80 characters
 - Price: greater than zero
 - Quantity: zero or greater
-- Product ID: generated by the API when a product is created
+- Product ID: positive integer
 
-Invalid request bodies are rejected automatically with HTTP 422.
+Invalid request data returns HTTP 422. A product that does not exist returns HTTP 404.
 
 ## Run automated tests
 
-Install dependencies and run:
+    pip install -r requirements.txt
+    pytest -v
 
-```bash
-pip install -r requirements.txt
-pytest -v
-```
+Tests use a separate temporary SQLite database for each test, so they do not modify your normal inventory database.
 
-The tests check the health endpoint, product creation/listing, search, update, delete, and invalid request validation.
+## Database design
 
-GitHub Actions also runs the test suite automatically on pushes and pull requests to the main branch.
+| Column | Type | Description |
+|---|---|---|
+| id | INTEGER | Primary key, auto-generated |
+| name | TEXT | Product name |
+| price | REAL | Product price, greater than zero |
+| quantity | INTEGER | Available quantity, zero or greater |
 
-## Error responses
+The API uses parameterized SQL statements and commits database changes so saved records persist after the server stops.
 
-- 404 – Product does not exist
-- 422 – Request data fails validation
-- 400 – Invalid product ID for update/delete
-
-## Important limitation
-
-This T2 version stores products in memory. Product data is cleared when the server restarts. Persistent SQLite storage is a natural extension for the separate T3 database-integration task. This is an educational production-style API foundation, not a hardened production deployment.
+## Internship deliverable
+T3 implementation: FastAPI integrated with SQLite and CRUD database operations. Demonstrate the service using Swagger documentation at /docs.
