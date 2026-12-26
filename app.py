@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import logging
 from typing import Dict
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 # Basic application logging
@@ -86,7 +86,7 @@ def view_products():
 
 
 @app.get("/products/{product_id}", response_model=Product, tags=["Products"])
-def search_product(product_id: int = Field(gt=0)):
+def search_product(product_id: int = Path(gt=0)):
     product = inventory.get(product_id)
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
